@@ -1,0 +1,36 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`closed loop: controller vs mock plant > matches the trajectory snapshot (every 60 s) 1`] = `
+[
+  "60s hr=86 speed=2.00",
+  "120s hr=93 speed=2.00",
+  "180s hr=90 speed=2.00",
+  "240s hr=94 speed=2.00",
+  "300s hr=95 speed=2.00",
+  "360s hr=103 speed=2.45",
+  "420s hr=101 speed=2.90",
+  "480s hr=104 speed=3.35",
+  "540s hr=112 speed=3.50",
+  "600s hr=118 speed=3.50",
+  "660s hr=112 speed=3.50",
+  "720s hr=116 speed=3.50",
+  "780s hr=111 speed=3.50",
+  "840s hr=111 speed=3.53",
+  "900s hr=119 speed=3.53",
+  "960s hr=112 speed=3.53",
+  "1020s hr=112 speed=3.56",
+  "1080s hr=121 speed=3.56",
+  "1140s hr=121 speed=3.56",
+  "1200s hr=120 speed=3.56",
+  "1260s hr=116 speed=3.56",
+  "1320s hr=121 speed=3.56",
+  "1380s hr=114 speed=3.56",
+  "1440s hr=113 speed=3.56",
+  "1500s hr=121 speed=3.56",
+  "1560s hr=116 speed=3.56",
+  "1620s hr=115 speed=3.56",
+  "1680s hr=122 speed=3.56",
+  "1740s hr=123 speed=3.56",
+  "1800s hr=122 speed=3.56",
+]
+`;

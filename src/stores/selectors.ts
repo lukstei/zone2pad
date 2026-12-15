@@ -1,0 +1,198 @@
+import { cleanHrHistory } from "../domain/adjust";
+import { PROGRESS_MIN_MEASURED_SEC } from "../domain/constants";
+import type {
+	Calibration,
+	Sample,
+	Settings,
+	Workout,
+	Zone,
+} from "../domain/types";
+import { bandEntrySec, warmupEndSec } from "../domain/warmup";
+import { zoneForHr } from "../domain/zones";
+import type { FinishedSession } from "./sessionStore";
+
+export const elapsedSec = (startedAt: number, now: number): number =>
+	(now - startedAt) / 1000;
+
+/** undefined until the first HR sample exists */
+export function currentZone(
+	samples: Sample[],
+	thresholds: Settings["zoneThresholds"],
+): Zone | undefined {
+	const latest = samples.at(-1);
+	return latest && zoneForHr(latest.hr, thresholds);
+}
+
+/** Each sample's speed is taken to hold since the previous sample. */
+export function distanceKm(samples: Sample[]): number {
+	let km = 0;
+	for (let i = 1; i < samples.length; i++) {
+		const [prev, cur] = [samples[i - 1], samples[i]];
+		if (prev && cur) km += (cur.speed * (cur.t - prev.t)) / 3600;
+	}
+	return km;
+}
+
+/**
+ * Samples after warm-up with brief optical HR drops removed: the basis of every figure except distance.
+ * Warm-up HR is still catching up with speed, and a dropout is a sensor artifact, not physiology.
+ */
+export function steadySamples(input: {
+	samples: Sample[];
+	warmupSec: Workout["warmupSec"];
+	thresholds: Settings["zoneThresholds"] | undefined;
+}): Sample[] {
+	const { clean } = cleanHrHistory(input.samples);
+	// edge case: old workouts only recorded the scheduled warm-up duration
+	const from = input.thresholds
+		? warmupEndSec({ ...input, thresholds: input.thresholds, samples: clean })
+		: input.warmupSec;
+	return clean.filter((s) => s.t >= from);
+}
+
+export const sessionSteadySamples = (session: FinishedSession): Sample[] =>
+	steadySamples({
+		samples: session.samples,
+		warmupSec: session.workout.warmupSec,
+		thresholds: session.calibration?.zoneThresholds,
+	});
+
+/** Mean HR; undefined when there are no samples. */
+export function averageHr(samples: Sample[]): number | undefined {
+	if (samples.length === 0) return undefined;
+	return samples.reduce((sum, s) => sum + s.hr, 0) / samples.length;
+}
+
+/** Same convention as distanceKm: each sample's zone is taken to hold since the previous sample. */
+export function timeInZone2Sec(
+	samples: Sample[],
+	thresholds: Settings["zoneThresholds"],
+): number {
+	let sec = 0;
+	for (let i = 1; i < samples.length; i++) {
+		const [prev, cur] = [samples[i - 1], samples[i]];
+		if (prev && cur && zoneForHr(cur.hr, thresholds) === 2)
+			sec += cur.t - prev.t;
+	}
+	return sec;
+}
+
+type Interval = { from: number; to: number; speed: number; hr: number };
+
+/** Same convention as distanceKm: each sample's values hold since the previous one. */
+function toIntervals(samples: Sample[]): Interval[] {
+	const out: Interval[] = [];
+	for (let i = 1; i < samples.length; i++) {
+		const [prev, cur] = [samples[i - 1], samples[i]];
+		if (prev && cur) {
+			out.push({ from: prev.t, to: cur.t, speed: cur.speed, hr: cur.hr });
+		}
+	}
+	return out;
+}
+
+const measuredSec = (steady: Interval[]) =>
+	steady.reduce((sum, i) => sum + (i.to - i.from), 0);
+
+const weightedMean = (steady: Interval[], value: (i: Interval) => number) =>
+	steady.reduce((sum, i) => sum + value(i) * (i.to - i.from), 0) /
+	measuredSec(steady);
+
+/**
+ * Steady samples from the moment HR first reached zone 2: the basis of net index and drift.
+ * Until then HR lags the warm-up speed ramp, which would inflate speed per HR.
+ * Empty when HR never reached zone 2 or there is no calibration.
+ */
+export function sessionProgressSamples(session: FinishedSession): Sample[] {
+	if (session.calibration === null) return [];
+	const steady = sessionSteadySamples(session);
+	const entry = bandEntrySec(steady, session.calibration.zoneThresholds);
+	return entry === undefined ? [] : steady.filter((s) => s.t >= entry);
+}
+
+/** Avg speed / (avg HR - resting HR) * 100; undefined when the HR rise is not positive. */
+function indexOf(intervals: Interval[], restingHr: number): number | undefined {
+	const rise = weightedMean(intervals, (i) => i.hr) - restingHr;
+	// edge case: HR average at or below the stored resting HR makes the ratio meaningless
+	if (rise <= 0) return undefined;
+	return (weightedMean(intervals, (i) => i.speed) / rise) * 100;
+}
+
+/**
+ * Net index = avg speed / (avg HR - resting HR) * 100, from zone-2 entry on and without HR dropouts.
+ * Subtracting resting HR counts only the load-induced rise. Undefined when too little data remains.
+ */
+export function netIndex(session: FinishedSession): number | undefined {
+	if (session.calibration === null) return undefined;
+	const progress = toIntervals(sessionProgressSamples(session));
+	if (measuredSec(progress) < PROGRESS_MIN_MEASURED_SEC) return undefined;
+	return indexOf(progress, session.calibration.restingHr);
+}
+
+/**
+ * Net index lost from the first to the second half of the progress part, in % of the first half
+ * (positive = efficiency fell). HR-normalised, so a speed drop that the controller made to offset a
+ * high HR does not count. Undefined when too little data remains.
+ */
+export function indexDriftPct(session: FinishedSession): number | undefined {
+	if (session.calibration === null) return undefined;
+	const progress = toIntervals(sessionProgressSamples(session));
+	const first = progress[0];
+	const last = progress.at(-1);
+	if (!first || !last || measuredSec(progress) < PROGRESS_MIN_MEASURED_SEC) {
+		return undefined;
+	}
+	const mid = (first.from + last.to) / 2;
+	// an interval straddling the midpoint contributes to both halves, clipped
+	const half = (lo: number, hi: number) =>
+		progress
+			.map((i) => ({
+				...i,
+				from: Math.max(i.from, lo),
+				to: Math.min(i.to, hi),
+			}))
+			.filter((i) => i.to > i.from);
+	const { restingHr } = session.calibration;
+	const firstIndex = indexOf(half(first.from, mid), restingHr);
+	const secondIndex = indexOf(half(mid, last.to), restingHr);
+	if (firstIndex === undefined || secondIndex === undefined) return undefined;
+	return ((firstIndex - secondIndex) / firstIndex) * 100;
+}
+
+/** Sessions are only comparable when run under the same incline and calibration. */
+type ProgressGroup = {
+	id: string;
+	incline: number;
+	calibration: Calibration;
+	/** chronological; rolling = mean index of this and up to the 4 previous sessions */
+	points: { startedAt: number; index: number; rolling: number }[];
+};
+
+const ROLLING_SESSIONS = 5;
+
+/** Sessions without enough steady data are omitted. */
+export function progressByGroup(sessions: FinishedSession[]): ProgressGroup[] {
+	const groups = new Map<string, ProgressGroup>();
+	for (const s of [...sessions].sort((a, b) => a.startedAt - b.startedAt)) {
+		const index = netIndex(s);
+		if (index === undefined || s.calibration === null) continue;
+		const { zoneThresholds: z, restingHr } = s.calibration;
+		const id = `${s.workout.incline}|${z.z1z2}|${z.z2z3}|${restingHr}`;
+		const group = groups.get(id) ?? {
+			id,
+			incline: s.workout.incline,
+			calibration: s.calibration,
+			points: [],
+		};
+		const recent = [...group.points.map((p) => p.index), index].slice(
+			-ROLLING_SESSIONS,
+		);
+		group.points.push({
+			startedAt: s.startedAt,
+			index,
+			rolling: recent.reduce((a, b) => a + b, 0) / recent.length,
+		});
+		groups.set(id, group);
+	}
+	return [...groups.values()];
+}

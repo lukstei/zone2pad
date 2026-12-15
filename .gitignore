@@ -1,0 +1,19 @@
+node_modules
+.DS_Store
+dist
+coverage
+*.local
+*.log
+*.tsbuildinfo
+.env
+.env.*
+.tanstack
+todos.json
+.agents/
+.impeccable/
+.vitest/
+__pycache__/
+
+# whole-phone dumps and raw captures stay local
+docs/evidence/**/local/
+docs/evidence/**/raw/

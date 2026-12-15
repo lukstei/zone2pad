@@ -1,0 +1,47 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+	"files": {
+		"ignoreUnknown": true,
+		"includes": [
+			"src/**",
+			"scripts/**",
+			"*.ts",
+			"*.json",
+			"!**/node_modules",
+			"!**/.agents",
+			"!src/routeTree.gen.ts"
+		]
+	},
+	"formatter": { "enabled": true, "indentStyle": "tab" },
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"correctness": {
+				"noUnusedVariables": "error",
+				"useExhaustiveDependencies": "error",
+				"useHookAtTopLevel": "error"
+			}
+		}
+	},
+	"javascript": { "formatter": { "quoteStyle": "double" } },
+	"css": { "parser": { "tailwindDirectives": true } },
+	"assist": {
+		"enabled": true,
+		"actions": { "source": { "organizeImports": "on" } }
+	},
+	"overrides": [
+		{
+			"includes": ["src/components/ui/**"],
+			"formatter": { "enabled": false },
+			"assist": { "enabled": false },
+			"linter": {
+				"rules": {
+					"security": { "noDangerouslySetInnerHtml": "off" },
+					"suspicious": { "noArrayIndexKey": "off" }
+				}
+			}
+		}
+	]
+}
