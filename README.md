@@ -25,10 +25,10 @@ It saves every workout, so over the weeks you can see whether you walk faster at
 
 ## Privacy
 
-The app runs entirely in your browser. It has no server, no account, no analytics and no tracking.
-Your settings and workouts stay in this browser on this computer, and nothing gets uploaded.
-The only network request happens when your browser downloads the app from GitHub Pages, like any website.
-After that, the app talks only to your pad and sensor over Bluetooth.
+Zone2Pad runs in your browser and requires no account. It connects to your walking pad and heart-rate sensor
+over Bluetooth, and stores your settings and workout history on your device. The hosted site uses Cloudflare
+Web Analytics, which can collect page visits and load timings. Zone2Pad does not upload your heart-rate readings
+or workout history.
 
 If you clear your browser's site data, you delete your workouts too. Use **Export** on the History page to keep
 a copy, or let the app save to a file automatically (see History below).
