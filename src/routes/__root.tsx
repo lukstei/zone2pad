@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 
 import { useSelector } from "@tanstack/react-store";
+import { Github } from "lucide-react";
 import {
 	AppGate,
 	useApp,
@@ -180,6 +181,16 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 									))}
 								</nav>
 								<GuideDialog />
+								<a
+									href="https://github.com/lukstei/zone2pad"
+									target="_blank"
+									rel="noopener noreferrer"
+									aria-label="Zone2Pad on GitHub"
+									title="View source on GitHub"
+									className="status-mono inline-flex items-center gap-2 px-3 py-[7px] text-muted-foreground transition-colors hover:text-foreground"
+								>
+									<Github className="size-4" aria-hidden="true" /> GitHub
+								</a>
 								<EmergencyStop />
 							</div>
 						</div>
