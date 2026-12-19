@@ -30,9 +30,10 @@ import {
 	averageHr,
 	distanceKm,
 	elapsedSec,
-	indexDriftPct,
-	netIndex,
+	type ProgressExclusion,
 	progressByGroup,
+	progressBySession,
+	sessionProgressSamples,
 	sessionSteadySamples,
 	timeInZone2Sec,
 } from "#/stores/selectors";
@@ -40,6 +41,12 @@ import type { FinishedSession } from "#/stores/sessionStore";
 
 /** Index drift beyond this means the zone was too high (or the room too warm) that day; calibration doc: 5-8 %. */
 const DRIFT_WARN_PCT = 5;
+
+const EXCLUSION_LABELS: Record<ProgressExclusion, string> = {
+	short: "too short",
+	"hr-signal": "HR glitches",
+	gaps: "missing samples",
+};
 
 export const Route = createFileRoute("/history")({ component: History });
 
@@ -77,6 +84,7 @@ function History() {
 	const [pendingDelete, setPendingDelete] = useState<FinishedSession>();
 	const [chosenGroup, setChosenGroup] = useState<string>();
 	const groups = progressByGroup(finished);
+	const progressResults = progressBySession(finished);
 	// default: the group of the most recent plotted session
 	const latestGroup = groups
 		.map((g) => ({ g, last: g.points.at(-1)?.startedAt ?? 0 }))
@@ -233,7 +241,7 @@ function History() {
 								<TableRow>
 									<TableHead>Date</TableHead>
 									<TableHead>Duration</TableHead>
-									<TableHead>Avg HR</TableHead>
+									<TableHead>Avg HR (from entry)</TableHead>
 									<TableHead>Distance</TableHead>
 									<TableHead>Time in zone 2</TableHead>
 									<TableHead>Net index</TableHead>
@@ -246,9 +254,16 @@ function History() {
 							<TableBody>
 								{sessions.map((s) => {
 									const steady = sessionSteadySamples(s);
-									const avg = averageHr(steady);
-									const index = netIndex(s);
-									const drift = indexDriftPct(s);
+									const avg = averageHr(sessionProgressSamples(s));
+									const progress = progressResults.get(s.startedAt);
+									const index = progress?.index;
+									const drift = progress?.drift;
+									const exclusion =
+										progress && progress.exclusions.length > 0
+											? `Excluded: ${progress.exclusions
+													.map((reason) => EXCLUSION_LABELS[reason])
+													.join(", ")}`
+											: undefined;
 									return (
 										<TableRow
 											key={s.startedAt}
@@ -261,7 +276,12 @@ function History() {
 											}}
 										>
 											<TableCell>
-												{new Date(s.startedAt).toLocaleString()}
+												<div>{new Date(s.startedAt).toLocaleString()}</div>
+												{exclusion && (
+													<div className="text-xs text-muted-foreground">
+														{exclusion}
+													</div>
+												)}
 											</TableCell>
 											<TableCell className="tabular-nums">
 												{formatDuration(elapsedSec(s.startedAt, s.endedAt))}

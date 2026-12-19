@@ -101,12 +101,17 @@ If you reload the page during a workout, your workout continues. You only have t
 
 The History page lists your finished workouts and charts your progress.
 
-- **Net index:** your average speed after the warm-up, divided by how far your heart rate rose above your
+- **Net index:** your average speed from zone-2 entry onward, divided by how far your heart rate rose above your
   resting heart rate. If it goes up, you walk faster at the same effort. The line shows the average of your
-  last 5 workouts; single days vary a lot.
-- **Drift:** how much slower you walked in the second half of the workout than in the first. Above 5 %
-  the app marks it: your zone was too high that day, or the room was too warm. Less drift over the weeks is
+  last 5 valid workouts; single days vary a lot.
+- **Drift:** how much slower you walked in the second half of the measured workout than in the first. Above
+  5 % the app marks it: your zone was too high that day, or the room was too warm. Less drift over the weeks is
   progress too.
+- **Avg HR (from entry)** uses the same zone-2-entry window as net index and drift. **Time in zone 2** counts
+  the post-warm-up period.
+- Workouts are left out of the chart and rolling line when they measure less than 70 % of the longest measured
+  progress window in their series, contain too many removed HR glitches, or have too many missing samples. They
+  stay in the table with the reason and show `—` for net index and drift.
 - Workouts with a different incline or different zone settings appear as separate series, because you can't compare them.
 
 For comparable numbers, train at about the same time of day and at a similar room temperature.

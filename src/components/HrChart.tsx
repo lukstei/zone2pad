@@ -7,6 +7,7 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts";
+import { MAX_SAMPLE_GAP_SEC } from "#/domain/constants";
 import type { Sample, Settings } from "#/domain/types";
 import { formatDuration } from "#/lib/format";
 import {
@@ -27,16 +28,13 @@ const HR_PADDING_BPM = 10;
 /** regular ticks this close to a zone limit are hidden so they do not collide with its label */
 const LIMIT_LABEL_CLEARANCE_BPM = 4;
 
-/** a sample is expected every 10 s; a longer pause means the page was closed or the pad disconnected */
-const GAP_SEC = 25;
-
 type ChartRow = { t: number; hr: number | null; speed: number | null };
 
 /** Inserts an empty row after each gap so the lines break instead of drawing a false straight segment. */
 function withGaps(samples: Sample[]): ChartRow[] {
 	return samples.flatMap((s, i): ChartRow[] => {
 		const prev = samples[i - 1];
-		return prev && s.t - prev.t > GAP_SEC
+		return prev && s.t - prev.t > MAX_SAMPLE_GAP_SEC
 			? [{ t: prev.t + 1, hr: null, speed: null }, s]
 			: [s];
 	});

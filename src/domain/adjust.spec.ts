@@ -138,3 +138,13 @@ it("ignores a single upward spike and its fall-back", () => {
 	expect(run([...steady, 136])).toEqual(current);
 	expect(run([...steady, 136, 120])).toEqual(current);
 });
+
+it("does not judge a reading after a recording gap against the stale pre-gap baseline", () => {
+	const withGap: Sample[] = [
+		{ t: 0, hr: 120, speed: 4, incline: 2 },
+		{ t: 10, hr: 120, speed: 4, incline: 2 },
+		{ t: 20, hr: 120, speed: 4, incline: 2 },
+		{ t: 100, hr: 90, speed: 4, incline: 2 },
+	];
+	expect(isHrGlitchActive(withGap)).toBe(false);
+});

@@ -6,6 +6,7 @@ import {
 	HR_LEAD_SEC,
 	HR_SLOPE_WINDOW_SEC,
 	HR_SMOOTHING_WINDOW_SEC,
+	MAX_SAMPLE_GAP_SEC,
 	MAX_SPEED_KMH,
 	MAX_SPEED_STEP,
 	SPEED_STEP_PER_BPM,
@@ -38,8 +39,13 @@ export function cleanHrHistory(history: Sample[]): {
 	let baseStart = 0;
 	let latestIsGlitch = false;
 	let segmentStartT = Number.NEGATIVE_INFINITY;
+	let previousT: number | undefined;
 
 	for (const s of history) {
+		// edge case: a recording gap breaks the baseline; do not judge the next reading against stale HR
+		if (previousT !== undefined && s.t - previousT > MAX_SAMPLE_GAP_SEC) {
+			baseStart = clean.length;
+		}
 		const lastClean = clean.at(-1);
 		// anchored on the last clean sample, so the baseline survives a hold longer than its window
 		while (lastClean && baseStart < clean.length) {
@@ -60,6 +66,7 @@ export function cleanHrHistory(history: Sample[]): {
 			clean.push(s);
 		}
 		latestIsGlitch = isGlitch;
+		previousT = s.t;
 	}
 	return { clean, latestIsGlitch, segmentStartT };
 }

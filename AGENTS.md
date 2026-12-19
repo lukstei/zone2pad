@@ -32,3 +32,5 @@ Measured UREVO pad protocol and every issue hit so far: docs/evidence/urevo/PAD_
 * **Single source of business truth:** Centralize domain calculations, validations, and classifications. Do not duplicate business logic across modules.
 * **Eliminate structural & type duplication:** Extract shared multi-step orchestration flows (e.g., validate -> transform -> persist) into reusable helpers/wrappers, and derive overlapping types via `Pick`, `Omit`, or base interfaces rather than copy-pasting field lists.
 * **Strict encapsulation:** Keep module internals private. Only `export` symbols consumed by other modules, part of a public entry point, or marked `/** @internal */` for direct unit testing.
+
+Version control: GitButler

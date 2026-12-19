@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Sample } from "./types";
-import { isWarmup, warmupEndSec } from "./warmup";
+import { bandEntrySec, isWarmup, warmupEndSec } from "./warmup";
 
 const thresholds = { z1z2: 100, z2z3: 120 };
 const samples = (hrs: number[]): Sample[] =>
@@ -59,5 +59,16 @@ describe("isWarmup", () => {
 		expect(
 			isWarmup({ elapsedSec: 0, warmupSec: 0, samples: [], thresholds }),
 		).toBe(false);
+	});
+
+	it("does not average HR across a sample gap", () => {
+		const withGap = [
+			{ t: 0, hr: 105, speed: 4, incline: 0 },
+			{ t: 10, hr: 125, speed: 4, incline: 0 },
+			{ t: 20, hr: 125, speed: 4, incline: 0 },
+			{ t: 100, hr: 119, speed: 4, incline: 0 },
+			{ t: 110, hr: 119, speed: 4, incline: 0 },
+		];
+		expect(bandEntrySec(withGap, { z1z2: 120, z2z3: 140 })).toBeUndefined();
 	});
 });

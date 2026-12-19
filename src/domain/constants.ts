@@ -42,3 +42,15 @@ export const HR_GLITCH_MAX_HOLD_SEC = 180;
 
 /** Sessions with less measured time than this after the skip are too noisy to compare. */
 export const PROGRESS_MIN_MEASURED_SEC = 600;
+
+/** Samples are recorded every 10 s; a longer spacing means missing data and must not be interpolated. */
+export const MAX_SAMPLE_GAP_SEC = 25;
+
+/** Sessions measuring less than this share of their group's longest progress window are too short to compare. */
+export const PROGRESS_MIN_RELATIVE_FRACTION = 0.7;
+
+/** More rejected glitch samples than this share of a session makes its HR data unreliable. */
+export const PROGRESS_MAX_GLITCH_FRACTION = 0.08;
+
+/** More missing interval time than this share of a progress window makes its metrics unreliable. */
+export const PROGRESS_MAX_MISSING_FRACTION = 0.1;

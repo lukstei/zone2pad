@@ -181,24 +181,29 @@ describe("active session persistence", () => {
 describe("selectors", () => {
 	const samples = [
 		{ t: 0, hr: 100, speed: 4, incline: 0 },
-		{ t: 900, hr: 140, speed: 4, incline: 0 },
+		{ t: 10, hr: 140, speed: 4, incline: 0 },
 	];
 	it("derive zone, distance and average", () => {
 		expect({
 			zone: currentZone(samples, { z1z2: 110, z2z3: 130 }),
 			none: currentZone([], { z1z2: 110, z2z3: 130 }),
-			km: distanceKm(samples),
 			avg: averageHr(samples),
 			afterWarmup: averageHr(samples.slice(1)),
 			noAvg: averageHr([]),
 		}).toEqual({
 			zone: 3,
 			none: undefined,
-			km: 1,
 			avg: 120,
 			afterWarmup: 140,
 			noAvg: undefined,
 		});
+		expect(distanceKm(samples)).toBeCloseTo((4 * 10) / 3600);
+		expect(
+			distanceKm([
+				{ t: 0, hr: 100, speed: 4, incline: 0 },
+				{ t: 900, hr: 140, speed: 4, incline: 0 },
+			]),
+		).toBe(0);
 	});
 });
 

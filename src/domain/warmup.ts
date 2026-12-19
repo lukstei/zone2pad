@@ -1,4 +1,4 @@
-import { WARMUP_HR_WINDOW_SAMPLES } from "./constants";
+import { MAX_SAMPLE_GAP_SEC, WARMUP_HR_WINDOW_SAMPLES } from "./constants";
 import type { Sample, Settings, Workout } from "./types";
 
 /** First sample whose trailing mean HR (WARMUP_HR_WINDOW_SAMPLES) reaches `threshold`. */
@@ -6,14 +6,14 @@ function firstTrailingMeanAtLeast(
 	samples: Sample[],
 	threshold: number,
 ): Sample | undefined {
-	for (let i = 0; i < samples.length; i++) {
-		const sample = samples[i];
-		if (!sample) continue;
+	let window: Sample[] = [];
+	for (const sample of samples) {
+		const previous = window.at(-1);
+		// edge case: missing samples reset the trailing mean instead of averaging across the gap
+		if (!previous || sample.t - previous.t > MAX_SAMPLE_GAP_SEC) window = [];
+		window.push(sample);
+		if (window.length > WARMUP_HR_WINDOW_SAMPLES) window.shift();
 		// edge case: fewer samples than the window early in the session -> use what exists
-		const window = samples.slice(
-			Math.max(0, i - WARMUP_HR_WINDOW_SAMPLES + 1),
-			i + 1,
-		);
 		const mean = window.reduce((sum, s) => sum + s.hr, 0) / window.length;
 		if (mean >= threshold) return sample;
 	}
